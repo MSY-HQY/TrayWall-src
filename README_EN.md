@@ -12,6 +12,15 @@ This source is also packaged in this repository's releases: `TrayWall-src.zip` u
 
 TrayWall is a small tool that lives in the system tray and does three things in one program: rotates static wallpapers on an interval, plays live wallpapers (video), and changes the taskbar's look (opaque, transparent, acrylic).
 
+<h2 align="center">Download</h2>
+
+- Installer (GitHub): https://github.com/MSY-HQY/TrayWall/releases/download/v1.0.2/TrayWall_1.0.2_Setup.exe
+  (You can also find it under **Releases** in that repository's sidebar. Note that the green Code → Download ZIP there gives you the docs and screenshots, not the installer.)
+- Quark drive: https://pan.quark.cn/s/241268d8fc0d
+- Baidu drive: https://pan.baidu.com/s/1fek4lFHaBlT1gpt6H8IN6Q?pwd=Tray (code: `Tray`)
+
+The drives hold one folder per version and new builds get added to it, so these links stay valid. Open an issue if one stops working.
+
 <h2 align="center">Layout</h2>
 
 | Path | What it is |
