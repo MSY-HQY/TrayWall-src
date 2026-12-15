@@ -44,7 +44,7 @@ VersionInfoDescription={#MyAppName} 安装程序 / Setup
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "english"; MessagesFile: "English.isl"
 
 [CustomMessages]
 chinesesimplified.UserGuide=使用说明
@@ -84,6 +84,56 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\TrayWall.exe"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+var
+  WallpaperPage: TInputDirWizardPage;
+
+procedure InitializeWizard;
+begin
+  { 选完安装目录之后，多问一句壁纸放哪。这一页中英写在一起，不跟着语言走 }
+  WallpaperPage := CreateInputDirPage(wpSelectDir,
+    '壁纸文件夹 / Wallpaper folder',
+    '选一个位置，安装程序会在里面建 wallpaper 文件夹，里面再分 StatiWallpaper、LiveWallpaper、InteractiveWallpaper 三个子文件夹。' + #13#10 +
+    'Pick a location. Setup will create a wallpaper folder inside it with three subfolders.',
+    '壁纸存放位置 / Where wallpapers will be stored',
+    False, 'wallpaper');
+  WallpaperPage.Add('位置 / &Location:');
+  WallpaperPage.Values[0] := ExpandConstant('{userdocs}');
+end;
+
+function WallpaperRoot: String;
+begin
+  Result := AddBackslash(WallpaperPage.Values[0]) + 'wallpaper';
+end;
+
+procedure MakeWallpaperFolders;
+var
+  Root: String;
+begin
+  Root := WallpaperRoot;
+  if not ForceDirectories(Root) then
+  begin
+    MsgBox('建不了这个文件夹，请换一个位置：' + #13#10 + Root + #13#10 + #13#10 +
+           'Cannot create this folder, please pick another location.', mbError, MB_OK);
+    exit;
+  end;
+  ForceDirectories(Root + '\StatiWallpaper');
+  ForceDirectories(Root + '\LiveWallpaper');
+  ForceDirectories(Root + '\InteractiveWallpaper');
+end;
+
+procedure WriteFolderSetting;
+var
+  CfgDir, CfgPath, Root: String;
+begin
+  Root := WallpaperRoot;
+  CfgDir := ExpandConstant('{userappdata}\TrayWall');
+  CfgPath := CfgDir + '\config.txt';
+  if not ForceDirectories(CfgDir) then exit;
+  { 已经有配置就不动它，免得覆盖你原来的设置——程序里「壁纸资源」随时能改 }
+  if FileExists(CfgPath) then exit;
+  SaveStringToFile(CfgPath, 'folder=' + Root + #13#10, False);
+end;
+
 procedure KillApp;
 var
   ResultCode: Integer;
@@ -96,6 +146,11 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
     KillApp;
+  if CurStep = ssPostInstall then
+  begin
+    MakeWallpaperFolders;
+    WriteFolderSetting;
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
