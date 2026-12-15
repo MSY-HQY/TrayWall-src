@@ -37,6 +37,8 @@ class TrayApp : ApplicationContext
     readonly HashSet<string> badVideos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // 播不了的视频，本次运行不再试
     bool pendingFailed;        // 渲染进程报错了（它在它自己的线程里说，交给定时器在 UI 线程处理）
     string lastFailMsg;
+    string pendingBadFile;      // 渲染进程点名的坏文件（只在它明确说了时才拉黑）
+    DateTime pendingBadFileAt;
     int failStreak;            // 连续几个视频播不了
     LiveHost live;
     Timer liveTimer;
@@ -687,18 +689,17 @@ class TrayApp : ApplicationContext
         live.NearEnd += delegate(string f) { OnLiveVideoEvent(); };
         // 渲染进程在自己的线程里报错，这儿只记个标记，交给定时器在 UI 线程上处理
         live.Failed += delegate(string m) { pendingFailed = true; lastFailMsg = m; };
+        live.BadFile += delegate(string f) { pendingBadFile = f; pendingBadFileAt = DateTime.Now; };
     }
 
     /// 渲染进程说这个视频播不了：记下来，跳到下一个没坏的。
     /// 全是坏视频时要停下来，不能一直刷着换
     void OnLiveFailed(string msg)
     {
-        // 只有明确拿到坏文件路径才拉黑；挂桌面层失败之类的非文件错误只重试不拉黑
-        string bad = null;
-        foreach (var line in msg.Split(new[] {'\r', '\n'}, StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (line.StartsWith("badfile ", StringComparison.OrdinalIgnoreCase)) { bad = line.Substring(8).Trim(); break; }
-        }
+        // 只有渲染进程明确点名了文件才拉黑；挂桌面层失败之类的非文件错误只重试不拉黑
+        // （5 秒内的点名才算数：error 和 badfile 是分两行来的，跨 tick 也接得上）
+        string bad = (pendingBadFile != null && (DateTime.Now - pendingBadFileAt).TotalSeconds < 5) ? pendingBadFile : null;
+        pendingBadFile = null;
         if (!string.IsNullOrEmpty(bad))
         {
             Log.Write("视频播不了: " + bad + " —— " + msg);

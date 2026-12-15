@@ -12,6 +12,7 @@ class LiveHost : IDisposable
     public event Action<string> Ended;    // 一个视频播完了
     public event Action<string> NearEnd;  // 快播完了，已经开始淡出，让控制器把下一个送来
     public event Action<string> Failed;   // 渲染进程报错
+    public event Action<string> BadFile;  // 渲染进程明确点名：是这个文件播不了
 
     public bool Running { get { return p != null && !p.HasExited; } }
     public int Pid { get { return p != null ? p.Id : 0; } }
@@ -54,6 +55,7 @@ class LiveHost : IDisposable
                 if (line.StartsWith("ended ")) { string f = line.Substring(6); if (Ended != null) Ended(f); }
                 else if (line.StartsWith("nearend ")) { string f = line.Substring(8); if (NearEnd != null) NearEnd(f); }
                 else if (line.StartsWith("error ")) { string m = line.Substring(6); Log.Write("渲染进程报错: " + m); if (Failed != null) Failed(m); }
+                else if (line.StartsWith("badfile ")) { string f = line.Substring(8).Trim(); Log.Write("渲染进程点名坏文件: " + f); if (BadFile != null) BadFile(f); }
                 else Log.Write("渲染进程: " + line);
             }
         }
