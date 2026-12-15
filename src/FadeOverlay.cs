@@ -38,8 +38,8 @@ class FadeOverlay : Form
         if (!DesktopLayer.Attach(Handle, Bounds))
         {
             // 拿不到桌面层就退化成直接换，不卡在这儿
-            Close();
             if (!cancelled) onDone();
+            Close();
             return;
         }
         ramp.Start();

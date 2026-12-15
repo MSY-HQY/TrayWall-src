@@ -68,6 +68,12 @@ class TrayApp : ApplicationContext
         helpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "使用说明.pdf");
         sources = Sources.Load();
 
+        // ===== 启动时对一次账 =====
+        // icon flag: 标记在但图标没藏 → 删掉（用户可能手动恢复过）
+        try { if (File.Exists(IconFlagPath) && DesktopIcons.HiddenNow() != 1) File.Delete(IconFlagPath); } catch { }
+        // quit.flag: 超过 60 秒的旧标记删掉，防止误退
+        try { string qf = Path.Combine(AppConfig.Dir, "quit.flag"); if (File.Exists(qf) && (DateTime.Now - File.GetLastWriteTime(qf)).TotalSeconds > 60) File.Delete(qf); } catch { }
+
         tray = new NotifyIcon();
         tray.Icon = LoadAppIcon();
         tray.Visible = true;
@@ -687,9 +693,21 @@ class TrayApp : ApplicationContext
     /// 全是坏视频时要停下来，不能一直刷着换
     void OnLiveFailed(string msg)
     {
-        string bad = current;
-        Log.Write("视频播不了: " + (string.IsNullOrEmpty(bad) ? "(不知道是哪个)" : bad) + " —— " + msg);
-        if (!string.IsNullOrEmpty(bad)) badVideos.Add(bad);
+        // 只有明确拿到坏文件路径才拉黑；挂桌面层失败之类的非文件错误只重试不拉黑
+        string bad = null;
+        foreach (var line in msg.Split(new[] {'\r', '\n'}, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.StartsWith("badfile ", StringComparison.OrdinalIgnoreCase)) { bad = line.Substring(8).Trim(); break; }
+        }
+        if (!string.IsNullOrEmpty(bad))
+        {
+            Log.Write("视频播不了: " + bad + " —— " + msg);
+            badVideos.Add(bad);
+        }
+        else
+        {
+            Log.Write("渲染进程报错（不拉黑）: " + msg);
+        }
         pendingReplay = false;   // 别让它重播这个坏的
         pendingEnded = false;
 
@@ -700,7 +718,7 @@ class TrayApp : ApplicationContext
             try
             {
                 tray.BalloonTipTitle = "TrayWall";
-                tray.BalloonTipText = "动态壁纸文件夹里的视频播不了，已停止切换";
+                tray.BalloonTipText = Strings.T("wmode.videobad");
                 tray.ShowBalloonTip(5000);
             }
             catch { }
@@ -1214,10 +1232,12 @@ class TrayApp : ApplicationContext
             if (ours && DesktopIcons.HiddenNow() == 1)
             {
                 DesktopIcons.Toggle();
-                MarkIconsHidden(false);
             }
         }
         catch (Exception ex) { Log.Write("退出前恢复图标失败: " + ex.Message); }
+
+        // 退出时总是清掉标记，防止下次启动读到旧标记
+        try { MarkIconsHidden(false); } catch { }
 
         try { taskbar.Restore(); }
         catch (Exception ex) { Log.Write("退出前还原任务栏失败: " + ex.Message); }

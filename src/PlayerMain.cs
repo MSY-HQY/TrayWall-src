@@ -199,7 +199,7 @@ class PlayerHost
             string c;
             lock (gate) { if (cmds.Count == 0) break; c = cmds.Dequeue(); }
             try { Handle(c); }
-            catch (Exception ex) { Emit("error " + ex.Message); }
+            catch (Exception ex) { Emit("error " + ex.Message); if (c != null && c.StartsWith("play ") && c.Length > 5) Emit("badfile " + c.Substring(5)); }
         }
 
         // 快播完了：提前一点通知控制器把下一个送来（旧层先不退，等新层准备好了再退）
@@ -271,7 +271,7 @@ class PlayerHost
         // 兜底：nearend 没接手的（比如时长读不到）播完/出错才报
         if (current != null && current.Mpv != null && !current.Reported && !awaitRewind)
         {
-            if (current.Mpv.Failed) { current.Reported = true; Emit("error " + current.Mpv.LastError); }
+            if (current.Mpv.Failed) { current.Reported = true; Emit("error " + current.Mpv.LastError); Emit("badfile " + current.Path); }
             else if (current.Mpv.Ended) { current.Reported = true; Emit("ended " + current.Path); }
         }
 
@@ -347,7 +347,7 @@ class PlayerHost
 
     void Play(string path)
     {
-        if (!File.Exists(path)) { Emit("error 文件不存在: " + path); return; }
+        if (!File.Exists(path)) { Emit("error 文件不存在: " + path); Emit("badfile " + path); return; }
 
         // 同一个文件重播：不新建层、不新建 mpv，让当前这个实例从头再播。
         // 这一层一直是不透明的，所以底下那张静态壁纸不可能露出来。
@@ -380,6 +380,7 @@ class PlayerHost
             string err = layer.Mpv.LastError;
             Kill(layer);
             Emit("error " + err);
+            Emit("badfile " + path);
             return;
         }
         layer.Mpv.Load(path);

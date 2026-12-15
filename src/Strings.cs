@@ -28,6 +28,7 @@ static class Strings
         { "wmode.todo",      new[] { "{0}的播放引擎还没接上，先不切换", "The {0} engine is not wired yet; not switching" } },
         { "wmode.webempty",  new[] { "这个模式的文件夹里还没有网页：{0}", "No web pages in this mode's folder: {0}" } },
         { "wmode.videonempty", new[] { "这个模式的文件夹里还没有视频：{0}", "No videos in this mode's folder: {0}" } },
+        { "wmode.videobad",   new[] { "动态壁纸文件夹里的视频播不了，已停止切换", "Videos in the Live Wallpaper folder can't play; switching stopped." } },
         { "info.web",        new[] { "{0} 个网页 · 点下面的入口打开", "{0} web pages · click an entry below" } },
         { "info.live",       new[] { "{0} 个视频 · 动态壁纸", "{0} videos · live wallpaper" } },
         { "res",             new[] { "壁纸资源", "Wallpaper sources" } },

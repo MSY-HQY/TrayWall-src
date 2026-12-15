@@ -180,7 +180,7 @@ begin
     程序没有主窗口，taskkill 不带 /F 关不掉它，所以用退出标记文件 }
   ForceDirectories(ExpandConstant('{userappdata}\TrayWall'));
   SaveStringToFile(ExpandConstant('{userappdata}\TrayWall\quit.flag'), '', False);
-  for i := 1 to 4 do            { 最多等 2 秒 }
+  for i := 1 to 10 do           { 最多等 5 秒，覆盖动态壁纸最坏收尾 ≈ 2.6 秒 }
   begin
     Sleep(500);
     if not AppRunning then exit;
