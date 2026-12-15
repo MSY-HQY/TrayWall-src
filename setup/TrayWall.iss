@@ -13,7 +13,7 @@
 #endif
 
 #define MyAppName "TrayWall"
-#define MyAppVersion "1.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "MSY-HQY"
 #define MyAppURL "https://github.com/MSY-HQY/TrayWall"
 
@@ -31,14 +31,14 @@ DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
 ShowLanguageDialog=yes
 OutputDir={#OutDir}
-OutputBaseFilename=TrayWall_1.0_Setup
+OutputBaseFilename=TrayWall_1.0.1_Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile={#SourceDir}\icon.ico
 UninstallDisplayIcon={app}\TrayWall.exe
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.0.1.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} 安装程序 / Setup
 
@@ -124,6 +124,7 @@ end;
 procedure WriteFolderSetting;
 var
   CfgDir, CfgPath, Root: String;
+  Lines: TArrayOfString;
 begin
   Root := WallpaperRoot;
   CfgDir := ExpandConstant('{userappdata}\TrayWall');
@@ -131,15 +132,64 @@ begin
   if not ForceDirectories(CfgDir) then exit;
   { 已经有配置就不动它，免得覆盖你原来的设置——程序里「壁纸资源」随时能改 }
   if FileExists(CfgPath) then exit;
-  SaveStringToFile(CfgPath, 'folder=' + Root + #13#10, False);
+  { 必须写 UTF-8：SaveStringToFile 写的是系统代码页，程序按 UTF-8 读，
+    用户名带中文的话装完第一次启动读到的就是乱码路径 }
+  SetArrayLength(Lines, 1);
+  Lines[0] := 'folder=' + Root;
+  SaveStringsToUTF8File(CfgPath, Lines, False);
+end;
+
+function AppRunning: Boolean;
+var
+  ResultCode: Integer;
+  Tmp: String;
+  Lines: TArrayOfString;
+  i: Integer;
+begin
+  Tmp := ExpandConstant('{tmp}\tw_tasklist.txt');
+  Exec(ExpandConstant('{sys}\cmd.exe'), '/C tasklist /FI "IMAGENAME eq TrayWall.exe" /NH > "' + Tmp + '"',
+       '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Result := False;
+  if LoadStringsFromFile(Tmp, Lines) then
+    for i := 0 to GetArrayLength(Lines) - 1 do
+      if Pos('TrayWall.exe', Lines[i]) > 0 then
+        Result := True;
+  DeleteFile(Tmp);
+end;
+
+{ 强杀之后任务栏可能停在亚克力/透明：注入件还在 explorer 里按样式文件刷，
+  所以把样式文件写成还原档，任务栏这一半就回来了（图标那一半只能靠程序自己收尾） }
+procedure RestoreTaskbarStyle;
+var
+  Dir, Path: String;
+begin
+  Dir := ExpandConstant('{userappdata}\TrayWall\tw');
+  Path := Dir + '\tw_style.txt';
+  if not ForceDirectories(Dir) then exit;
+  { 内容全是 ASCII，用 ANSI 写出来和 UTF-8 无 BOM 一模一样，不会带 BOM 把注入件的解析搞坏 }
+  SaveStringToFile(Path, 'style=0' + #13#10 + 'color=0x00000000' + #13#10 + 'line=1' + #13#10, False);
 end;
 
 procedure KillApp;
 var
   ResultCode: Integer;
+  i: Integer;
 begin
+  if not AppRunning then exit;   { 没在跑就别白等 }
+  { 先请它自己退：退出前会还原任务栏和桌面图标。
+    程序没有主窗口，taskkill 不带 /F 关不掉它，所以用退出标记文件 }
+  ForceDirectories(ExpandConstant('{userappdata}\TrayWall'));
+  SaveStringToFile(ExpandConstant('{userappdata}\TrayWall\quit.flag'), '', False);
+  for i := 1 to 4 do            { 最多等 2 秒 }
+  begin
+    Sleep(500);
+    if not AppRunning then exit;
+  end;
+  { 还不走就强杀，然后把任务栏样式写成还原档 }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM TrayWall.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM TrayWall.Player.exe /T', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  RestoreTaskbarStyle;
+  DeleteFile(ExpandConstant('{userappdata}\TrayWall\quit.flag'));
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

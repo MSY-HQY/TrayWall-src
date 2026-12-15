@@ -36,18 +36,20 @@ class LiveHost : IDisposable
         try { p = Process.Start(psi); }
         catch (Exception e) { Log.Write("起渲染进程失败: " + e.Message); p = null; return false; }
 
-        reader = new Thread(ReadEvents) { IsBackground = true };
+        reader = new Thread(delegate() { ReadEvents(p); }) { IsBackground = true };
         reader.Start();
         Log.Write("渲染进程已启动 pid=" + p.Id);
         return true;
     }
 
-    void ReadEvents()
+    /// 读事件用的是传进来的这个进程对象，不是字段 p：
+    /// 崩溃重启时旧的读线程可能还没退出，字段 p 已经换成新进程，两个线程会抢同一条流
+    void ReadEvents(Process proc)
     {
         try
         {
             string line;
-            while ((line = p.StandardOutput.ReadLine()) != null)
+            while ((line = proc.StandardOutput.ReadLine()) != null)
             {
                 if (line.StartsWith("ended ")) { string f = line.Substring(6); if (Ended != null) Ended(f); }
                 else if (line.StartsWith("nearend ")) { string f = line.Substring(8); if (NearEnd != null) NearEnd(f); }

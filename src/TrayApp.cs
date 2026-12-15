@@ -32,7 +32,12 @@ class TrayApp : ApplicationContext
     MenuItem wmodeRoot, resRoot;
     MenuItem fadeRoot, fadeOnItem, fadeOffItem;
     MenuItem pauseRoot, pauseFsItem, pauseMaxItem, pauseBatItem, pauseLockItem, pauseRemoteItem;
-    bool fading;
+    FadeOverlay fadeOverlay;   // 正在淡入的叠层；又换图时要先取消它
+    bool weHidIcons;           // 桌面图标是本程序藏的，退出时才还原
+    readonly HashSet<string> badVideos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // 播不了的视频，本次运行不再试
+    bool pendingFailed;        // 渲染进程报错了（它在它自己的线程里说，交给定时器在 UI 线程处理）
+    string lastFailMsg;
+    int failStreak;            // 连续几个视频播不了
     LiveHost live;
     Timer liveTimer;
     bool livePaused, pendingEnded, pendingReplay, locked;
@@ -463,6 +468,7 @@ class TrayApp : ApplicationContext
         Theme.Mode = theme;          // 更新全局色板
         cfg.Save();
         BuildMenu();                 // 重建菜单（颜色会在下次 ShowAt 时生效）
+        UpdateThemeMenu();           // 重建后勾选要补上，不然要等下一次换图才恢复
         Log.Write("主题 -> " + theme);
     }
 
@@ -556,6 +562,7 @@ class TrayApp : ApplicationContext
         {
             string lf = cfg.ModeFolder();
             files = Wallpaper.ScanVideo(lf, cfg.OrderByTime);
+            files.RemoveAll(delegate(string f) { return badVideos.Contains(f); });   // 播不了的不再进轮播
             if (files.Count == 0) Log.Write("没有可用视频: " + lf);
             UpdateInfo();
             return;
@@ -603,17 +610,26 @@ class TrayApp : ApplicationContext
             return;
         }
 
-        if (cfg.Fade && !fading)
+        // 上一次淡入还没播完就又换图：先把叠层取消掉，不然它结束时会拿旧图盖回去
+        if (fadeOverlay != null)
+        {
+            try { fadeOverlay.Cancel(); } catch { }
+            fadeOverlay = null;
+        }
+
+        if (cfg.Fade)
         {
             // 淡入淡出：新图先在叠层上渐显，渐显完才真正换系统壁纸
-            fading = true;
             string target = pick;
-            var overlay = new FadeOverlay(target, Screen.PrimaryScreen.Bounds, delegate
+            FadeOverlay overlay = null;
+            overlay = new FadeOverlay(target, Screen.PrimaryScreen.Bounds, delegate
             {
-                fading = false;
+                if (fadeOverlay != overlay) return;   // 已经被取消了，别把旧图盖回去
+                fadeOverlay = null;
                 ApplyWallpaper(target);
             });
-            overlay.FormClosed += delegate { fading = false; };
+            fadeOverlay = overlay;
+            overlay.FormClosed += delegate { if (fadeOverlay == overlay) fadeOverlay = null; };
             overlay.Show();
             return;
         }
@@ -663,12 +679,44 @@ class TrayApp : ApplicationContext
         live = new LiveHost();
         live.Ended += delegate(string f) { OnLiveVideoEvent(); };
         live.NearEnd += delegate(string f) { OnLiveVideoEvent(); };
+        // 渲染进程在自己的线程里报错，这儿只记个标记，交给定时器在 UI 线程上处理
+        live.Failed += delegate(string m) { pendingFailed = true; lastFailMsg = m; };
+    }
+
+    /// 渲染进程说这个视频播不了：记下来，跳到下一个没坏的。
+    /// 全是坏视频时要停下来，不能一直刷着换
+    void OnLiveFailed(string msg)
+    {
+        string bad = current;
+        Log.Write("视频播不了: " + (string.IsNullOrEmpty(bad) ? "(不知道是哪个)" : bad) + " —— " + msg);
+        if (!string.IsNullOrEmpty(bad)) badVideos.Add(bad);
+        pendingReplay = false;   // 别让它重播这个坏的
+        pendingEnded = false;
+
+        failStreak++;
+        if (failStreak >= 3)
+        {
+            Log.Write("连续 " + failStreak + " 个视频都播不了，先停下来");
+            try
+            {
+                tray.BalloonTipTitle = "TrayWall";
+                tray.BalloonTipText = "动态壁纸文件夹里的视频播不了，已停止切换";
+                tray.ShowBalloonTip(5000);
+            }
+            catch { }
+            return;
+        }
+
+        Rescan();   // 坏的那个已经从列表里剔掉了
+        if (files.Count == 0) { Log.Write("没有能播的视频了"); return; }
+        NextWallpaper();
     }
 
     /// 渲染进程说视频快播完/播完了：按「切换」的设置决定重播、换下一个，还是等定时
     void OnLiveVideoEvent()
     {
         if (!LiveMode) return;
+        failStreak = 0;   // 有视频正常播到头了，连续失败计数清零
         if (cfg.LiveRepeat) pendingReplay = true;                 // 不切换：重播当前这个
         else if (cfg.LiveIntervalSec <= 0) pendingEnded = true;   // 播完换下一个
         // 设了固定时长：不管视频播没播完，到点才换
@@ -727,6 +775,7 @@ class TrayApp : ApplicationContext
         if (pendingReplay) { pendingReplay = false; if (LiveMode) ReplayCurrent(); }
         // 「不切换」时就算有早先排队的「播完换」也作废：这条线上只允许重播当前这个
         if (pendingEnded) { pendingEnded = false; if (LiveMode && !cfg.LiveRepeat) NextWallpaper(); }
+        if (pendingFailed) { pendingFailed = false; if (LiveMode) OnLiveFailed(lastFailMsg); }
         if (!LiveMode || live == null) return;
 
         // 设了固定切换时长：到点就换下一个
@@ -742,8 +791,13 @@ class TrayApp : ApplicationContext
         if (!live.Running)
         {
             Log.Write("渲染进程没了，重启");
-            if (live.Start() && !string.IsNullOrEmpty(current)) live.Play(current);
-            return;
+            livePaused = false;   // 新进程默认在播，状态机别再以为「已经暂停着」
+            if (live.Start())
+            {
+                if (!string.IsNullOrEmpty(current)) live.Play(current);
+                SyncLiveFade();   // 「无效果」要重新告诉新进程，不然会退回默认的 1 秒淡入
+            }
+            // 不 return：接着走下面的暂停判断——崩溃正好撞上锁屏/全屏时，新进程得马上被暂停
         }
 
         string why;
@@ -835,7 +889,7 @@ class TrayApp : ApplicationContext
         return r.Left <= b.Left && r.Top <= b.Top && r.Right >= b.Right && r.Bottom >= b.Bottom;
     }
     void OnNext(object s, EventArgs e) { NextWallpaper(); }
-    void OnRescan(object s, EventArgs e) { Rescan(); if (!Paused) NextWallpaper(); }
+    void OnRescan(object s, EventArgs e) { badVideos.Clear(); failStreak = 0; Rescan(); if (!Paused) NextWallpaper(); }
 
     // ================= 换图间隔 =================
 
@@ -962,9 +1016,28 @@ class TrayApp : ApplicationContext
         {
             int state = DesktopIcons.Toggle();
             if (state < 0) Log.Write("找不到桌面视图，本次没切换");
-            else Log.Write("桌面图标切换（" + source + "）→ 现在 " + (state == 1 ? "已隐藏" : "已显示"));
+            else
+            {
+                weHidIcons = (state == 1);
+                MarkIconsHidden(weHidIcons);
+                Log.Write("桌面图标切换（" + source + "）→ 现在 " + (state == 1 ? "已隐藏" : "已显示"));
+            }
         }
         finally { busy = false; }
+    }
+
+    static string IconFlagPath { get { return Path.Combine(AppConfig.Dir, "icons-hidden-by-us.flag"); } }
+
+    /// 记一笔「图标是本程序藏的」：退出时只还原自己藏的，用户在系统设置里关掉的不动。
+    /// 记在文件里，是因为程序被强杀后这个标记不能丢
+    static void MarkIconsHidden(bool hidden)
+    {
+        try
+        {
+            if (hidden) File.WriteAllText(IconFlagPath, "1");
+            else if (File.Exists(IconFlagPath)) File.Delete(IconFlagPath);
+        }
+        catch { }
     }
 
     void OnToggleDbl(object s, EventArgs e)
@@ -1023,9 +1096,26 @@ class TrayApp : ApplicationContext
 
     void OnSceneTick(object s, EventArgs e)
     {
+        if (CheckQuitFlag()) return;
         taskbar.Apply(TaskbarStyle.DetectScene(), false);
         UpdateTbMenu();
         taskbar.Watch();
+    }
+
+    /// 安装/卸载时安装程序会放一个 quit.flag：看到就自己走正常的退出流程。
+    /// 程序没有主窗口，taskkill 不带 /F 关不掉它；强杀又不会走 OnExit，任务栏和图标就还原不了
+    bool CheckQuitFlag()
+    {
+        try
+        {
+            string flag = Path.Combine(AppConfig.Dir, "quit.flag");
+            if (!File.Exists(flag)) return false;
+            try { File.Delete(flag); } catch { }
+            Log.Write("收到退出请求，正常退出");
+            Shutdown();
+            return true;
+        }
+        catch (Exception ex) { Log.Write("处理退出请求失败: " + ex.Message); return false; }
     }
 
     void OnTbStyleClick(object s, EventArgs e)
@@ -1106,7 +1196,10 @@ class TrayApp : ApplicationContext
 
     // ================= 退出 =================
 
-    void OnExit(object s, EventArgs e)
+    void OnExit(object s, EventArgs e) { Shutdown(); }
+
+    /// 正常退出和「收到退出请求」都走这里：先还原桌面，再退
+    void Shutdown()
     {
         if (wallpaperTimer != null) wallpaperTimer.Stop();
         if (watchTimer != null) watchTimer.Stop();
@@ -1114,10 +1207,15 @@ class TrayApp : ApplicationContext
         if (liveTimer != null) liveTimer.Stop();
         if (live != null) { try { live.Stop(); } catch { } }
 
-        // 退出前如果桌面图标是本程序藏起来的，必须恢复——否则没有任何入口切回来
+        // 只还原本程序藏起来的图标——用户在系统设置里自己关掉的不动
         try
         {
-            if (DesktopIcons.HiddenNow() == 1) DesktopIcons.Toggle();
+            bool ours = weHidIcons || File.Exists(IconFlagPath);
+            if (ours && DesktopIcons.HiddenNow() == 1)
+            {
+                DesktopIcons.Toggle();
+                MarkIconsHidden(false);
+            }
         }
         catch (Exception ex) { Log.Write("退出前恢复图标失败: " + ex.Message); }
 

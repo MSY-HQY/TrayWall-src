@@ -11,7 +11,7 @@ class AboutDialog : Form
     public const string Author = "MSY-HQY";
     public const string CoCreator = "HQY-MSY";
     public const string Email = "2145717500@qq.com";
-    public const string Version = "V1.0";
+    public const string Version = "V1.0.1";
 
     // —— 仓库已经建好，这几项填上了 ——
     public const string License = "GPL-3.0";
@@ -259,7 +259,8 @@ class AboutDialog : Form
         catch (Exception e) { err = e.Message; return 1; }
     }
 
-    /// 只比主、次版本号；版本号看不懂就不乱提示「有更新」
+    /// 比完整版本号；版本号看不懂就不乱提示「有更新」。
+    /// 没写的段按 0 补齐再比：1.0 和 1.0.0 是同一个版本，但 1.0.1 比 1.0 新
     static bool IsNewer(string tag, string cur)
     {
         string a = (tag ?? "").TrimStart('v', 'V');
@@ -267,7 +268,13 @@ class AboutDialog : Form
         // 这个类里有个叫 Version 的字符串常量，会把 System.Version 挡住，所以写全名
         System.Version va, vb;
         if (System.Version.TryParse(a, out va) && System.Version.TryParse(b, out vb))
-            return va.Major * 1000 + va.Minor > vb.Major * 1000 + vb.Minor;
+            return Pad(va) > Pad(vb);
         return false;
+    }
+
+    static System.Version Pad(System.Version v)
+    {
+        return new System.Version(v.Major < 0 ? 0 : v.Major, v.Minor < 0 ? 0 : v.Minor,
+                                 v.Build < 0 ? 0 : v.Build, v.Revision < 0 ? 0 : v.Revision);
     }
 }

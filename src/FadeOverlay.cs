@@ -9,6 +9,7 @@ class FadeOverlay : Form
     readonly Action onDone;
     readonly Timer ramp;
     int step;
+    bool cancelled;
     const int Steps = 40;          // 40 步 × 25ms = 1 秒
 
     public FadeOverlay(string imagePath, Rectangle bounds, Action done)
@@ -38,14 +39,24 @@ class FadeOverlay : Form
         {
             // 拿不到桌面层就退化成直接换，不卡在这儿
             Close();
-            onDone();
+            if (!cancelled) onDone();
             return;
         }
         ramp.Start();
     }
 
+    /// 淡入还没播完就又换图：停表关窗，并且不再回调 onDone——
+    /// 不然叠层结束时会拿旧图把刚换上的新图盖回去
+    public void Cancel()
+    {
+        cancelled = true;
+        ramp.Stop();
+        Close();
+    }
+
     void OnRamp(object s, EventArgs e)
     {
+        if (cancelled) return;
         step++;
         Opacity = Math.Min(1.0, step / (double)Steps);
         if (step < Steps) return;

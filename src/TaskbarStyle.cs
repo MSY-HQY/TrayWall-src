@@ -46,8 +46,33 @@ class TaskbarStyle
     static void CopyIfDifferent(string src, string dst)
     {
         if (!File.Exists(src)) return;
-        if (File.Exists(dst) && new FileInfo(src).Length == new FileInfo(dst).Length) return;
+        if (File.Exists(dst) && SameFile(src, dst)) return;
         File.Copy(src, dst, true);
+    }
+
+    /// 只比长度会漏掉「大小碰巧一样」的新版本——换 DLL 时两边字节数一样就不替换，
+    /// 修复就白做了。所以逐字节比一遍（注入件才两百多 KB，代价可以忽略）
+    static bool SameFile(string a, string b)
+    {
+        try
+        {
+            if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
+            using (var sa = File.OpenRead(a))
+            using (var sb = File.OpenRead(b))
+            {
+                var ba = new byte[8192];
+                var bb = new byte[8192];
+                int na;
+                while ((na = sa.Read(ba, 0, ba.Length)) > 0)
+                {
+                    int nb = sb.Read(bb, 0, bb.Length);
+                    if (na != nb) return false;
+                    for (int i = 0; i < na; i++) if (ba[i] != bb[i]) return false;
+                }
+                return true;
+            }
+        }
+        catch { return false; }
     }
 
     public void Write(int style, uint argb, int line)
