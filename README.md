@@ -4,6 +4,8 @@
 
 <p align="center">TrayWall 的源码</p>
 
+<p align="center"><b>简体中文</b> | <a href="README_EN.md">English</a></p>
+
 程序本体和发行包在 [MSY-HQY/TrayWall](https://github.com/MSY-HQY/TrayWall)。
 
 这份源码也打包放在本仓库的发行版里：[TrayWall 1.0.2 源码](https://github.com/MSY-HQY/TrayWall-src/releases/tag/v1.0.2) 的 `TrayWall-src.zip`。
@@ -50,6 +52,10 @@ build.bat
 <h2 align="center">已知问题</h2>
 
 - 注入件里那张表（`tap/twtap.cpp` 的 `g_entries`）没有加锁：视觉树回调线程在增删，500 毫秒的定时器线程在遍历，两边同时碰上可能把表搞坏，崩的是 explorer.exe（整个桌面和任务栏）。这一条计划单独一轮改，改之前不动它——这段代码跑在 explorer 里，改错了崩的是桌面。
+
+<h2 align="center">开发初衷</h2>
+
+因为商业化壁纸软件捆绑的生态太庞大、后台还有流氓捆绑，也因为 Windows 系统自带的壁纸轮播太糟糕。
 
 <h2 align="center">致谢</h2>
 
