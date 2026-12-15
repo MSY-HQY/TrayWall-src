@@ -11,7 +11,7 @@ class AboutDialog : Form
     public const string Author = "MSY-HQY";
     public const string CoCreator = "HQY-MSY";
     public const string Email = "2145717500@qq.com";
-    public const string Version = "V1.0.1";
+    public const string Version = "V1.0.2";
 
     // —— 仓库已经建好，这几项填上了 ——
     public const string License = "GPL-3.0";
