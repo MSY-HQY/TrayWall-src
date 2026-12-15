@@ -177,7 +177,14 @@ class AboutDialog : Form
         var t = new System.Threading.Thread(delegate()
         {
             string tag, url, err;
-            if (!FetchLatest(out tag, out url, out err))
+            int r = FetchLatest(out tag, out url, out err);
+            if (r == 2)
+            {
+                Log.Write("检查更新：仓库里还没有发布版本");
+                SetStatus(Strings.T("about.norelease"));
+                return;
+            }
+            if (r != 0)
             {
                 Log.Write("检查更新失败: " + err);
                 SetStatus(Strings.T("about.checkfail"));
@@ -210,11 +217,22 @@ class AboutDialog : Form
     }
 
     /// 拉最新发行版。没用到 JSON 库：返回里就取 tag_name 和 html_url 两个字段。
-    static bool FetchLatest(out string tag, out string url, out string err)
+    /// 返回 0 = 拿到；1 = 网络或解析出错；2 = 仓库里还没有发行版（404）
+    static int FetchLatest(out string tag, out string url, out string err)
     {
         tag = null; url = null; err = null;
         try
         {
+            // .NET Framework 默认只肯用老 TLS，GitHub 只收 1.2 以上——不放开就会报「未能创建 SSL/TLS 安全通道」
+            try
+            {
+                System.Net.ServicePointManager.SecurityProtocol =
+                    (System.Net.SecurityProtocolType)3072 |   // Tls12
+                    (System.Net.SecurityProtocolType)768 |    // Tls11
+                    (System.Net.SecurityProtocolType)192;     // Tls
+            }
+            catch { }
+
             var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(UpdateFeed);
             req.UserAgent = "TrayWall";
             req.Timeout = 8000;
@@ -225,13 +243,20 @@ class AboutDialog : Form
                 string json = sr.ReadToEnd();
                 var mt = System.Text.RegularExpressions.Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
                 var mu = System.Text.RegularExpressions.Regex.Match(json, "\"html_url\"\\s*:\\s*\"([^\"]+)\"");
-                if (!mt.Success) { err = "返回里没有 tag_name"; return false; }
+                if (!mt.Success) { err = "返回里没有 tag_name"; return 1; }
                 tag = mt.Groups[1].Value;
                 url = mu.Success ? mu.Groups[1].Value : "https://github.com/MSY-HQY/TrayWall/releases";
-                return true;
+                return 0;
             }
         }
-        catch (Exception e) { err = e.Message; return false; }
+        catch (System.Net.WebException we)
+        {
+            var resp = we.Response as System.Net.HttpWebResponse;
+            if (resp != null && (int)resp.StatusCode == 404) { err = "404"; return 2; }
+            err = we.Message;
+            return 1;
+        }
+        catch (Exception e) { err = e.Message; return 1; }
     }
 
     /// 只比主、次版本号；版本号看不懂就不乱提示「有更新」

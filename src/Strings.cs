@@ -85,6 +85,7 @@ static class Strings
         { "about.nosrc",      new[] { "还没有配置更新源，查不到新版本", "No update source configured" } },
         { "about.checkfail",  new[] { "检查失败：网络不通或更新源打不开", "Check failed: network or update source unreachable" } },
         { "about.uptodate",   new[] { "已经是最新版本", "Already up to date" } },
+        { "about.norelease",  new[] { "仓库里还没有发布任何版本", "No release has been published yet" } },
         { "about.newver",     new[] { "有新版本：{0}", "New version: {0}" } },
         { "theme",            new[] { "主题", "Theme" } },
         { "theme.light",      new[] { "浅色（科技白）", "Light (Tech White)" } },

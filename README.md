@@ -1,6 +1,8 @@
-# TrayWall-src
+<h1 align="center">TrayWall-src</h1>
 
-TrayWall 的源码。程序本体和发行包在 [MSY-HQY/TrayWall](https://github.com/MSY-HQY/TrayWall)。
+<p align="center">TrayWall 的源码</p>
+
+程序本体和发行包在 [MSY-HQY/TrayWall](https://github.com/MSY-HQY/TrayWall)。
 
 TrayWall 是一个常驻系统托盘的小工具，三件事合在一个程序里：按间隔轮播静态壁纸、播放动态壁纸（视频）、改变任务栏外观（不透明、透明、亚克力）。
 
@@ -38,6 +40,10 @@ build.bat
 
 - `libmpv-2.dll`（LGPL，动态链接）
 - .NET Framework 4.x
+
+## 致谢
+
+- **HQY-MSY**（HaiQinYan）——共创作者。
 
 ## 许可
 
