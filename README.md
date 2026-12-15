@@ -27,7 +27,7 @@ build.bat
 
 产物在 `out\`。**编译前要把 `libmpv-2.dll` 放到 `vendor\mpv\`**——渲染进程靠它播视频，这个文件有 102.9 MB，不进仓库。`build.bat` 会把它拷到 `out\` 旁边。
 
-`libmpv-2.dll` 从哪儿来：最省事的是从发行包（安装包或免安装 zip）里拷出来，它跟 `TrayWall.exe` 在同一层；也可以自己装一份 mpv 的 libmpv 构建，把里面的 `libmpv-2.dll` 拿过来。
+`libmpv-2.dll` 从发行包（安装包或免安装 zip）里拷出来就行，它跟 `TrayWall.exe` 在同一层。
 
 注入件要用 Visual Studio 的 C++ 工具链（BuildTools 就行）：
 
