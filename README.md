@@ -1,5 +1,7 @@
 <h1 align="center">TrayWall-src</h1>
 
+<p align="center"><img src="TrayWall_rollout.gif" width="800"></p>
+
 <p align="center">TrayWall 的源码</p>
 
 程序本体和发行包在 [MSY-HQY/TrayWall](https://github.com/MSY-HQY/TrayWall)。
