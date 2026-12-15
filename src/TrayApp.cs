@@ -62,7 +62,6 @@ class TrayApp : ApplicationContext
         Theme.Mode = cfg.Theme;          // 同步全局色板
         helpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "使用说明.pdf");
         sources = Sources.Load();
-        EnsureWallpaperFolders();
 
         tray = new NotifyIcon();
         tray.Icon = LoadAppIcon();
@@ -543,19 +542,6 @@ class TrayApp : ApplicationContext
     }
 
     // ================= 壁纸 =================
-
-    /// 壁纸根目录和三个模式的子文件夹，不存在就建出来。
-    /// 免安装版没有安装向导，第一次跑也得有地方丢壁纸。
-    void EnsureWallpaperFolders()
-    {
-        try
-        {
-            Directory.CreateDirectory(cfg.Folder);
-            foreach (string m in AppConfig.ModeFolders)
-                Directory.CreateDirectory(Path.Combine(cfg.Folder, m));
-        }
-        catch (Exception ex) { Log.Write("建壁纸文件夹失败: " + ex.Message); }
-    }
 
     void Rescan()
     {
