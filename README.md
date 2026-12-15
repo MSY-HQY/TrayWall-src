@@ -72,4 +72,6 @@ build.bat
 
 <h2 align="center">许可</h2>
 
+版权 © 2026 **MSY-HQY**（MarkSimon）与 **HQY-MSY**（HaiQinYan）共同所有。
+
 GPL-3.0，见 [LICENSE](LICENSE)。

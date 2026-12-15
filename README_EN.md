@@ -72,4 +72,6 @@ Because commercial wallpaper apps drag along a huge bundled ecosystem, with junk
 
 <h2 align="center">License</h2>
 
+Copyright © 2026 **MSY-HQY** (MarkSimon) and **HQY-MSY** (HaiQinYan).
+
 GPL-3.0, see [LICENSE](LICENSE).
