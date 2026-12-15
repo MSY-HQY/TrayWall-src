@@ -6,7 +6,7 @@
 
 TrayWall 是一个常驻系统托盘的小工具，三件事合在一个程序里：按间隔轮播静态壁纸、播放动态壁纸（视频）、改变任务栏外观（不透明、透明、亚克力）。
 
-## 目录
+<h2 align="center">目录</h2>
 
 | 路径 | 是什么 |
 |---|---|
@@ -16,7 +16,7 @@ TrayWall 是一个常驻系统托盘的小工具，三件事合在一个程序�
 | `build.bat` | 一键编译主程序和渲染进程 |
 | `references/` | 开发时记的笔记 |
 
-## 编译
+<h2 align="center">编译</h2>
 
 主程序和渲染进程只需要 .NET Framework 自带的 `csc.exe`：
 
@@ -36,15 +36,15 @@ build.bat
 
 `tap\build.bat` 里的 SDK 路径按 10.0.26100.0 写的，装了别的版本要自己改一行。
 
-## 运行时依赖
+<h2 align="center">运行时依赖</h2>
 
 - `libmpv-2.dll`（LGPL，动态链接）
 - .NET Framework 4.x
 
-## 致谢
+<h2 align="center">致谢</h2>
 
 - **HQY-MSY**（HaiQinYan）——共创作者。
 
-## 许可
+<h2 align="center">许可</h2>
 
 GPL-3.0，见 [LICENSE](LICENSE)。
