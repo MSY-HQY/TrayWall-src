@@ -4,7 +4,7 @@
 
 程序本体和发行包在 [MSY-HQY/TrayWall](https://github.com/MSY-HQY/TrayWall)。
 
-这份源码也打包放在本仓库的发行版里：[TrayWall 1.0 源码](https://github.com/MSY-HQY/TrayWall-src/releases/tag/v1.0) 的 `TrayWall-src.zip`。
+这份源码也打包放在本仓库的发行版里：[TrayWall 1.0.1 源码](https://github.com/MSY-HQY/TrayWall-src/releases/tag/v1.0.1) 的 `TrayWall-src.zip`。
 
 TrayWall 是一个常驻系统托盘的小工具，三件事合在一个程序里：按间隔轮播静态壁纸、播放动态壁纸（视频）、改变任务栏外观（不透明、透明、亚克力）。
 
@@ -23,7 +23,7 @@ TrayWall 是一个常驻系统托盘的小工具，三件事合在一个程序�
 主程序和渲染进程只需要 .NET Framework 自带的 `csc.exe`：
 
 ```
-cd D:\projects\TrayWall
+cd <克隆下来的目录>
 build.bat
 ```
 
@@ -44,6 +44,10 @@ build.bat
 
 - `libmpv-2.dll`（LGPL，动态链接）
 - .NET Framework 4.x
+
+<h2 align="center">已知问题</h2>
+
+- 注入件里那张表（`tap/twtap.cpp` 的 `g_entries`）没有加锁：视觉树回调线程在增删，500 毫秒的定时器线程在遍历，两边同时碰上可能把表搞坏，崩的是 explorer.exe（整个桌面和任务栏）。这一条计划单独一轮改，改之前不动它——这段代码跑在 explorer 里，改错了崩的是桌面。
 
 <h2 align="center">致谢</h2>
 
