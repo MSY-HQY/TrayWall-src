@@ -70,6 +70,7 @@ class Mpv : IDisposable
         Set("input-default-bindings", "no");
         Set("input-vo-keyboard", "no");
         Set("keep-open", "always");     // 播完停在最后一帧，不要黑一下
+        Set("stop-screensaver", "no");  // 壁纸是背景，别按住系统不让熄屏（mpv 默认 yes，会挂 ES_DISPLAY_REQUIRED）
         Set("idle", "yes");
         Set("force-window", "yes");
         ApplyFit(fit);
