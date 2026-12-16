@@ -13,7 +13,7 @@
 #endif
 
 #define MyAppName "TrayWall"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.0.3"
 #define MyAppPublisher "MSY-HQY"
 #define MyAppURL "https://github.com/MSY-HQY/TrayWall"
 
@@ -31,14 +31,14 @@ DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
 ShowLanguageDialog=yes
 OutputDir={#OutDir}
-OutputBaseFilename=TrayWall_1.0.2_Setup
+OutputBaseFilename=TrayWall_1.0.3_Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile={#SourceDir}\icon.ico
 UninstallDisplayIcon={app}\TrayWall.exe
 UninstallDisplayName={#MyAppName} {#MyAppVersion}
-VersionInfoVersion=1.0.2.0
+VersionInfoVersion=1.0.3.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} 安装程序 / Setup
 

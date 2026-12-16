@@ -8,13 +8,13 @@
 
 程序本体和发行包在 [MSY-HQY/TrayWall](https://github.com/MSY-HQY/TrayWall)。
 
-这份源码也打包放在本仓库的发行版里：[TrayWall 1.0.2 源码](https://github.com/MSY-HQY/TrayWall-src/releases/tag/v1.0.2) 的 `TrayWall-src.zip`。
+这份源码也打包放在本仓库的发行版里：[TrayWall 1.0.3 源码](https://github.com/MSY-HQY/TrayWall-src/releases/tag/v1.0.3) 的 `TrayWall-src.zip`。
 
 TrayWall 是一个常驻系统托盘的小工具，三件事合在一个程序里：按间隔轮播静态壁纸、播放动态壁纸（视频）、改变任务栏外观（不透明、透明、亚克力）。
 
 <h2 align="center">下载</h2>
 
-- 安装包（GitHub）：https://github.com/MSY-HQY/TrayWall/releases/download/v1.0.2/TrayWall_1.0.2_Setup.exe
+- 安装包（GitHub）：https://github.com/MSY-HQY/TrayWall/releases/download/v1.0.3/TrayWall_1.0.3_Setup.exe
   （该仓库首页右边栏点 **Releases** 也能找到；点绿色 Code → Download ZIP 下载的是仓库里的文档和截图，不含安装包）
 - 夸克网盘：https://pan.quark.cn/s/241268d8fc0d
 - 百度网盘：https://pan.baidu.com/s/1fek4lFHaBlT1gpt6H8IN6Q?pwd=Tray （提取码：`Tray`）
